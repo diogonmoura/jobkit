@@ -27,7 +27,7 @@ import jobkit_schedule  # noqa: E402
 OWN = ("init", "install-launcher", "plugin-root", "render", "ats-check", "file-cv", "doctor", "schedule")
 # With the web app as the tracker backend, these sync first; the ones that write sync again afterwards.
 TRACKER_READS = ("stale", "stats")
-TRACKER_WRITES = ("add", "log")
+TRACKER_WRITES = ("add", "log", "status")
 NO_DATA_REPO_NEEDED = ("init", "install-launcher", "plugin-root", "render", "ats-check", "doctor")
 
 

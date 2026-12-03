@@ -93,6 +93,7 @@ Skills call these for you. Run them yourself as
 | `file-cv --company C --pdf PDF [--date D]` | Copy a PDF to `Applications/<date> - <Company>/` under your configured name |
 | `add --company C --role R [--cv NAME] [--posting URL] [--applied DATE] [--no-follow]` | Log an application. With a posting link, the company is also followed |
 | `log --company C --role R --text "..." [--date DATE]` | Append a dated event and move Last contact forward |
+| `status --company C --role R --status S [--date DATE] [--note "..."]` | Change the Status cell, move Last contact forward and log a `status: S` event. Unknown statuses are refused |
 | `stale` / `stats` | Applications gone quiet (`applied` past 14 days, active past 10) / response rates. `--json` for machine output |
 | `serve [--port 8765]` | Local web UI (loopback only, token-protected) |
 | `watch add --url URL` / `remove --company C` / `list` / `status` | Manage watched job boards |

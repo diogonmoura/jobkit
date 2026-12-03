@@ -8,6 +8,6 @@ description: Use when the user reports news on a job application (a reply, scree
 Run commands as `python3 ~/.jobkit/launcher.py <command>` from the data repo.
 
 - Record an event: `log --company "<Company>" --role "<Role>" --text "<what happened>" [--date YYYY-MM-DD]`. Company and role must match the row in `applications.md` exactly; read the table first if unsure.
-- Change a status: edit the Status cell of that row in `applications.md` (one of `applied`, `ack`, `screening`, `interview`, `offer`, `rejected`, `withdrawn`, `ghosted`), then log an event describing the change.
+- Change a status: `status --company "<Company>" --role "<Role>" --status <status> [--date YYYY-MM-DD] [--note "<detail>"]`, where status is one of `applied`, `ack`, `screening`, `interview`, `offer`, `rejected`, `withdrawn`, `ghosted`. It sets the Status cell, moves Last contact forward and logs a `status: <status>` event, so do not also run `log` for the same change. `log` alone never changes the Status cell.
 - What needs follow-up: `stale`. Response rates and timings: `stats`. Local web UI: `serve`.
 - If `[tracker] artifact_url` is set in `jobkit.toml`, run `/jobkit:sync-tracker` after any change.
