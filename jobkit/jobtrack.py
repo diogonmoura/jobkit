@@ -556,6 +556,28 @@ def append_event(
     return _rejoin(lines, text)
 
 
+def change_status(
+    text: str,
+    company: str,
+    role: str,
+    status: str,
+    date: datetime.date,
+    note: Optional[str] = None,
+) -> str:
+    """Set a row's Status and record it as a dated 'status: <status>' event.
+
+    The event moves Last contact forward the same way append_event does. Every
+    argument is validated before anything changes, so a bad status or note
+    leaves the text untouched.
+    """
+    event = "status: {}".format(status)
+    if note is not None:
+        _validate_note(note)
+        event = "{} - {}".format(event, note.strip())
+    text = set_status(text, company, role, status)
+    return append_event(text, company, role, date, event)
+
+
 def read_log(path: str) -> str:
     with open(path, "r", encoding="utf-8") as handle:
         return handle.read()
@@ -738,6 +760,16 @@ def _build_parser() -> argparse.ArgumentParser:
     event.add_argument("--text", required=True)
     event.add_argument("--date", default=None, help="YYYY-MM-DD, defaults to today")
 
+    status_cmd = subparsers.add_parser(
+        "status", parents=[common],
+        help="change an application's status and log it as an event",
+    )
+    status_cmd.add_argument("--company", required=True)
+    status_cmd.add_argument("--role", required=True)
+    status_cmd.add_argument("--status", required=True, help="one of: " + ", ".join(STATUSES))
+    status_cmd.add_argument("--date", default=None, help="YYYY-MM-DD, defaults to today")
+    status_cmd.add_argument("--note", default=None, help="optional detail added to the event")
+
     serve_cmd = subparsers.add_parser(
         "serve", parents=[common], help="start the local web UI"
     )
@@ -814,6 +846,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             text = append_event(_load(args.file), args.company, args.role, when, args.text)
             write_log_atomic(args.file, text)
             print("Logged {} for {}{}{}".format(when, args.company, HEADING_SEPARATOR, args.role))
+            return 0
+
+        if args.command == "status":
+            when = datetime.date.fromisoformat(args.date) if args.date else today
+            text = change_status(
+                _load(args.file), args.company, args.role, args.status, when, args.note
+            )
+            write_log_atomic(args.file, text)
+            print("Set {}{}{} to {} on {}".format(
+                args.company, HEADING_SEPARATOR, args.role, args.status, when))
             return 0
 
         if args.command == "serve":

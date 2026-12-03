@@ -818,6 +818,57 @@ class TestCli(unittest.TestCase):
     def test_add_with_header_literal_company_is_rejected_without_writing(self):
         self._run_expecting_failure("add", "--company", "Company", "--role", "Dev")
 
+    def test_status_sets_cell_logs_event_and_moves_last_contact(self):
+        code, out = self._run(
+            "status", "--company", "Globex", "--role", "Product Manager",
+            "--status", "rejected", "--date", "2026-08-02",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("rejected", out)
+        globex = jobtrack.parse_log(jobtrack.read_log(self.path))[1]
+        self.assertEqual(globex.status, "rejected")
+        self.assertEqual(globex.last_contact, datetime.date(2026, 8, 2))
+        self.assertEqual(
+            [(e.date, e.text) for e in globex.events],
+            [(datetime.date(2026, 8, 2), "status: rejected")],
+        )
+
+    def test_status_note_is_added_to_the_event(self):
+        self._run(
+            "status", "--company", "Globex", "--role", "Product Manager",
+            "--status", "screening", "--date", "2026-08-02", "--note", "call with HR booked",
+        )
+        globex = jobtrack.parse_log(jobtrack.read_log(self.path))[1]
+        self.assertEqual(globex.events[-1].text, "status: screening - call with HR booked")
+
+    def test_status_backfill_does_not_regress_last_contact(self):
+        code, _ = self._run(
+            "status", "--company", "Northwind", "--role", "Project Manager",
+            "--status", "withdrawn", "--date", "2020-01-15",
+        )
+        self.assertEqual(code, 0)
+        northwind = jobtrack.parse_log(jobtrack.read_log(self.path))[0]
+        self.assertEqual(northwind.status, "withdrawn")
+        self.assertEqual(northwind.last_contact, datetime.date(2020, 2, 1))
+        self.assertEqual(northwind.events[1].text, "status: withdrawn")
+
+    def test_status_rejects_unknown_status_without_writing(self):
+        err = self._run_expecting_failure(
+            "status", "--company", "Globex", "--role", "Product Manager", "--status", "closed",
+        )
+        self.assertIn("unknown status", err)
+
+    def test_status_unknown_application_is_rejected_without_writing(self):
+        self._run_expecting_failure(
+            "status", "--company", "Nobody", "--role", "Nothing", "--status", "rejected",
+        )
+
+    def test_status_with_newline_in_note_is_rejected_without_writing(self):
+        self._run_expecting_failure(
+            "status", "--company", "Globex", "--role", "Product Manager",
+            "--status", "rejected", "--note", "a\n### Bogus — Role",
+        )
+
     def test_log_backfill_does_not_regress_last_contact(self):
         self._run(
             "log", "--company", "Globex", "--role", "Product Manager",

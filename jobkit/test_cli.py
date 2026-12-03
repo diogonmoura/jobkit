@@ -153,6 +153,16 @@ class TestWebAutoSync(unittest.TestCase):
         # The snapshot is checked against the client's site; a snapshot without one counts as supabase_url's.
         self.assertEqual(self.targets[0], ("https://ref.supabase.co", "https://ref.supabase.co"))
 
+    def test_status_syncs_before_and_after(self):
+        self.add()
+        self.calls.clear()
+        code, _, err = run(["status", "--company", "Beta", "--role", "CoS", "--status", "rejected"],
+                           self.home)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(self.calls), 2)
+        with open(os.path.join(self.home, "applications.md"), encoding="utf-8") as handle:
+            self.assertRegex(handle.read(), r"\| Beta \| CoS \| [^|]+ \| [^|]+ \| rejected \|")
+
     def test_stats_syncs_only_before(self):
         run(["stats"], self.home)
         self.assertEqual(len(self.calls), 1)
