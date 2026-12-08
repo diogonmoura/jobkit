@@ -518,3 +518,49 @@ class TestDeel(unittest.TestCase):
                     "https://www.deel.com/careers/"):
             self.assertEqual(str(w.resolve_url(url, fetch=False)), "deel:www.deel.com")
         self.assertIsNone(b.resolve_deel("https://www.deel.com/pricing/"))
+
+
+class TestTechTree(unittest.TestCase):
+    SLUG = "jobs.techtree.dev"
+    # Two cards as the board's home page renders them, trimmed.
+    PAGE = (
+        '<div><a class="group block rounded-xl bg-card p-4" href="/job/09f59879-2b6d-47e1-88ac-999de6eba245">'
+        '<div class="flex items-start gap-3"><img src="x.svg" alt="TechTree&#x27;s client" class="shrink-0"/>'
+        '<div class="min-w-0 flex-1"><h3 class="text-[15px] font-semibold leading-snug text-foreground">'
+        'Operational Excellence Director - CIO Office &amp; Transformation</h3>'
+        '<p class="mt-1 truncate text-sm text-muted-foreground">TechTree&#x27;s client</p></div></div>'
+        '<div class="mt-3 flex"><div class="flex min-w-0 items-center gap-3">'
+        '<span class="min-w-0 truncate text-foreground">Porto</span></div>'
+        '<div class="flex"><span data-skill="true" class="inline-flex rounded-md bg-muted">IT Transformation</span>'
+        '</div></div></a>'
+        '<a class="group block rounded-xl bg-card p-4" href="/job/d3aeee51-47b2-4068-8d25-1acf1f6f437d">'
+        '<h3 class="text-[15px] font-semibold text-foreground">Performance Marketer (GTM)</h3>'
+        '<span class="min-w-0 truncate text-foreground">Europe (remote)</span></a>'
+        '<a href="/job/d3aeee51-47b2-4068-8d25-1acf1f6f437d">Apply</a></div>'
+    )
+
+    def test_parses_role_cards(self):
+        postings = b.parse_techtree(self.PAGE, self.SLUG)
+        self.assertEqual([p.id for p in postings],
+                         ["09f59879-2b6d-47e1-88ac-999de6eba245", "d3aeee51-47b2-4068-8d25-1acf1f6f437d"])
+        self.assertEqual(postings[0].title, "Operational Excellence Director - CIO Office & Transformation")
+        self.assertEqual(postings[0].url, "https://jobs.techtree.dev/job/09f59879-2b6d-47e1-88ac-999de6eba245")
+        self.assertEqual(postings[0].location, "Porto")
+        self.assertEqual(postings[1].location, "Europe (remote)")
+
+    def test_fetch_reads_the_home_page(self):
+        with mock.patch.object(b, "_request", return_value=self.PAGE) as request:
+            postings = b.fetch_techtree(w.Source("techtree", self.SLUG), 5)
+        self.assertEqual(request.call_args[0][0], "https://jobs.techtree.dev/")
+        self.assertEqual(len(postings), 2)
+
+    def test_a_page_without_job_cards_is_an_adapter_error(self):
+        with mock.patch.object(b, "_request", return_value="<html></html>"):
+            with self.assertRaises(w.AdapterError):
+                b.fetch_techtree(w.Source("techtree", self.SLUG), 5)
+
+    def test_resolves_job_links(self):
+        for url in ("https://jobs.techtree.dev/job/09f59879-2b6d-47e1-88ac-999de6eba245?application_source=linkedin",
+                    "https://jobs.techtree.dev/"):
+            self.assertEqual(str(w.resolve_url(url, fetch=False)), "techtree:jobs.techtree.dev")
+        self.assertIsNone(b.resolve_techtree("https://techtree.dev/"))

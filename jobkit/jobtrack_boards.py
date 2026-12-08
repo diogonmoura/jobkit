@@ -35,7 +35,7 @@ BROWSER_UA = (
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36 jobtrack-watch/1"
 )
 
-VENDORS = ("oracle", "cornerstone", "join", "avature", "bendingspoons", "mantu", "itjobs", "eightfold", "thriveapply", "deel")
+VENDORS = ("oracle", "cornerstone", "join", "avature", "bendingspoons", "mantu", "itjobs", "eightfold", "thriveapply", "deel", "techtree")
 
 # Hosts that can be recognised but must not be scraped. Shown verbatim as the
 # reason a company is not watchable.
@@ -741,6 +741,49 @@ def resolve_deel(url: str) -> Optional[Source]:
     return None
 
 
+# --- TechTree (jobs.techtree.dev, a tech recruiting agency's job board) -------------
+#
+# Slug: "jobs.techtree.dev". The board's home page is server-rendered with every
+# open role as a card (the sitemap lists the same set), so one request reads
+# them all. Many roles are for unnamed clients ("TechTree's client"), so the
+# board is followed as a whole and narrowed with keyword and location filters.
+
+TECHTREE_HOST = "jobs.techtree.dev"
+_TECHTREE_CARD = re.compile(r'<a[^>]+href="/job/([0-9a-f-]{36})"[^>]*>(.*?)</a>', re.IGNORECASE | re.S)
+
+
+def parse_techtree(page: str, slug: str) -> List[Posting]:
+    postings, seen = [], set()
+    for found in _TECHTREE_CARD.finditer(page):
+        job_id, card = found.group(1).lower(), found.group(2)
+        title = re.search(r"<h3[^>]*>(.*?)</h3>", card, re.S)
+        if job_id in seen or not title:
+            continue
+        seen.add(job_id)
+        place = re.search(r'<span class="[^"]*\btext-foreground\b[^"]*">(.*?)</span>', card, re.S)
+        postings.append(Posting(
+            id=job_id,
+            title=_text(title.group(1)),
+            url="https://{}/job/{}".format(slug, job_id),
+            location=_text(place.group(1)) if place else "",
+            posted=None,
+        ))
+    return postings
+
+
+def fetch_techtree(source: Source, timeout: int) -> List[Posting]:
+    url = "https://{}/".format(source.slug)
+    page = _request(url, timeout)
+    if "/job/" not in page:
+        raise AdapterError("techtree: board page has no job cards")
+    return w._parse_or_raise(parse_techtree, page, source)
+
+
+def resolve_techtree(url: str) -> Optional[Source]:
+    host = urllib.parse.urlparse(url).netloc.lower()
+    return Source("techtree", TECHTREE_HOST) if host == TECHTREE_HOST else None
+
+
 # --- registry ---------------------------------------------------------------------
 
 FETCHERS: Dict[str, Callable[[Source, int], List[Posting]]] = {
@@ -754,6 +797,7 @@ FETCHERS: Dict[str, Callable[[Source, int], List[Posting]]] = {
     "eightfold": fetch_eightfold,
     "thriveapply": fetch_thriveapply,
     "deel": fetch_deel,
+    "techtree": fetch_techtree,
 }
 
 
@@ -790,7 +834,7 @@ def resolve_from_url(url: str) -> Optional[Source]:
     """Boards recognisable from the URL alone, without fetching it."""
     for resolve in list(_LOCAL_URL_RESOLVERS) + [resolve_oracle, resolve_cornerstone, resolve_join,
                                                  resolve_bendingspoons, resolve_mantu,
-                                                 resolve_thriveapply, resolve_deel]:
+                                                 resolve_thriveapply, resolve_deel, resolve_techtree]:
         source = resolve(url)
         if source is not None:
             return source
