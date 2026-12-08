@@ -21,7 +21,7 @@ import jobtrack
 
 VENDORS = (
     "greenhouse", "lever", "lever-eu", "ashby", "smartrecruiters", "successfactors",
-    "workday", "taleo", "teamtailor",
+    "workday", "taleo", "teamtailor", "workable",
     # Connectors in jobtrack_boards.py (kept in step by a test):
     "oracle", "cornerstone", "join", "avature", "bendingspoons", "mantu", "itjobs", "eightfold",
     "thriveapply", "deel",
@@ -357,6 +357,44 @@ def parse_smartrecruiters(payload, slug: str) -> List[Posting]:
     return postings
 
 
+def parse_workable(payload, slug: str) -> List[Posting]:
+    """Parse Workable's public widget API (/api/v1/widget/accounts/<slug>)."""
+    postings = []
+    for job in _require_container(payload, "jobs", "workable"):
+        job = _as_dict(job)
+        job_id = _job_id(job.get("shortcode"))
+        if not job_id:
+            continue
+        places = []
+        for place in _as_list(job.get("locations")):
+            place = _as_dict(place)
+            if place.get("hidden") is True:
+                continue
+            text = ", ".join(
+                part for part in (_as_str(place.get("city")), _as_str(place.get("country"))) if part
+            )
+            if text and text not in places:
+                places.append(text)
+        if not places:
+            text = ", ".join(
+                part for part in (_as_str(job.get("city")), _as_str(job.get("country"))) if part
+            )
+            if text:
+                places.append(text)
+        if job.get("telecommuting") is True:
+            places.append("Remote")
+        postings.append(
+            Posting(
+                id=job_id,
+                title=_as_str(job.get("title")).strip(),
+                url=_as_str(job.get("url")) or "https://apply.workable.com/{}/j/{}".format(slug, job_id),
+                location="; ".join(places),
+                posted=_as_str(job.get("published_on")) or None,
+            )
+        )
+    return postings
+
+
 _parse_lever_func = lambda payload, slug: parse_lever(payload)
 
 
@@ -467,6 +505,10 @@ ADAPTERS = {
     "smartrecruiters": {
         "url": "https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100",
         "parse": lambda payload, slug: parse_smartrecruiters(payload, slug),
+    },
+    "workable": {
+        "url": "https://apply.workable.com/api/v1/widget/accounts/{slug}",
+        "parse": lambda payload, slug: parse_workable(payload, slug),
     },
     "successfactors": {
         "url": "https://{slug}/search/?q=",
@@ -1036,6 +1078,8 @@ HOST_PATTERNS: List[Tuple[str, str]] = [
     (r"jobs\.ashbyhq\.com/([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)", "ashby"),
     (r"jobs\.smartrecruiters\.com/([A-Za-z0-9_-]+)", "smartrecruiters"),
     (r"careers\.smartrecruiters\.com/([A-Za-z0-9_-]+)", "smartrecruiters"),
+    # apply.workable.com/j/<shortcode> is a job link that names no account.
+    (r"apply\.workable\.com/(?!j/|api/)([A-Za-z0-9_-]+)", "workable"),
 ]
 
 UNSUPPORTED_HINTS: Dict[str, str] = {
@@ -1046,7 +1090,6 @@ UNSUPPORTED_HINTS: Dict[str, str] = {
     "taleo.net": "Oracle Taleo Enterprise",
     "eightfold": "Eightfold",
     "jobvite": "Jobvite",
-    "apply.workable.com": "Workable",
     "recruitee.com": "Recruitee",
     "jobs.personio": "Personio",
 }
