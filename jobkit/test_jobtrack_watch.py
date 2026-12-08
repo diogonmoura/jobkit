@@ -235,6 +235,30 @@ class TestAdapters(unittest.TestCase):
         postings = jobtrack_watch.parse_smartrecruiters(_fixture("smartrecruiters.json"), "Northwind")
         self.assertTrue(all(p.title for p in postings))
 
+    def test_workable_maps_fields_and_skips_jobs_without_a_shortcode(self):
+        postings = jobtrack_watch.parse_workable(_fixture("workable.json"), "northwind")
+        self.assertEqual(len(postings), 2)
+        self.assertEqual(postings[0].id, "4D289B567A")
+        self.assertEqual(postings[0].title, "AP Accountant")
+        self.assertEqual(postings[0].url, "https://apply.workable.com/j/4D289B567A")
+        self.assertEqual(postings[0].location, "Porto, Portugal")
+        self.assertEqual(postings[0].posted, "2026-11-20")
+
+    def test_workable_joins_every_location_and_marks_remote(self):
+        postings = jobtrack_watch.parse_workable(_fixture("workable.json"), "northwind")
+        self.assertEqual(postings[1].location, "Porto, Portugal; Madrid, Spain; Remote")
+
+    def test_workable_degrades_wrong_typed_fields(self):
+        payload = {"jobs": [{"shortcode": "AB12", "title": None, "locations": "Porto", "url": None}]}
+        posting = jobtrack_watch.parse_workable(payload, "northwind")[0]
+        self.assertEqual(posting.title, "")
+        self.assertEqual(posting.location, "")
+        self.assertEqual(posting.url, "https://apply.workable.com/northwind/j/AB12")
+
+    def test_workable_rejects_a_payload_without_jobs(self):
+        with self.assertRaises(jobtrack_watch.AdapterError):
+            jobtrack_watch.parse_workable({"name": "Northwind"}, "northwind")
+
     def test_every_vendor_has_an_adapter(self):
         for vendor in jobtrack_watch.VENDORS:
             self.assertIn(vendor, jobtrack_watch.ADAPTERS)
@@ -714,6 +738,19 @@ class TestResolver(unittest.TestCase):
     def test_resolves_smartrecruiters_url(self):
         s = jobtrack_watch.resolve_url("https://jobs.smartrecruiters.com/Northwind/744000", fetch=False)
         self.assertEqual((s.vendor, s.slug), ("smartrecruiters", "Northwind"))
+
+    def test_resolves_workable_url(self):
+        s = jobtrack_watch.resolve_url("https://apply.workable.com/northwind/j/4D289B567A/", fetch=False)
+        self.assertEqual((s.vendor, s.slug), ("workable", "northwind"))
+
+    def test_workable_job_link_without_an_account_is_not_a_slug(self):
+        with self.assertRaises(jobtrack_watch.ResolveError):
+            jobtrack_watch.resolve_url("https://apply.workable.com/j/4D289B567A", fetch=False)
+
+    def test_resolves_workable_from_a_careers_page_link(self):
+        html = '<a href="https://apply.workable.com/northwind">Open roles</a>'
+        s = jobtrack_watch._resolve_from_html(html, "https://northwind.example/join-us")
+        self.assertEqual((s.vendor, s.slug), ("workable", "northwind"))
 
     def test_ignores_scheme_and_www(self):
         s = jobtrack_watch.resolve_url("boards.greenhouse.io/remotecom", fetch=False)

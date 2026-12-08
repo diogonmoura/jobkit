@@ -1,0 +1,75 @@
+{
+ "name": "Northwind",
+ "description": "",
+ "jobs": [
+  {
+   "title": "AP Accountant",
+   "shortcode": "4D289B567A",
+   "code": null,
+   "employment_type": "Full-time",
+   "telecommuting": false,
+   "department": "Finance",
+   "url": "https://apply.workable.com/j/4D289B567A",
+   "shortlink": "https://apply.workable.com/j/4D289B567A",
+   "application_url": "https://apply.workable.com/j/4D289B567A/apply",
+   "published_on": "2026-11-20",
+   "created_at": "2026-11-20",
+   "country": "Portugal",
+   "city": "Porto",
+   "state": "Porto District",
+   "education": "Bachelor's Degree",
+   "experience": null,
+   "function": "Accounting/Auditing",
+   "industry": "Hospital & Health Care",
+   "locations": [
+    {
+     "country": "Portugal",
+     "countryCode": "PT",
+     "city": "Porto",
+     "region": "Porto District",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "title": "Arquiteto Junior - Estágio Profissional",
+   "shortcode": "174E75BA1E",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": true,
+   "department": "Operations",
+   "url": "https://apply.workable.com/j/174E75BA1E",
+   "shortlink": "https://apply.workable.com/j/174E75BA1E",
+   "application_url": "https://apply.workable.com/j/174E75BA1E/apply",
+   "published_on": "2026-11-26",
+   "created_at": "2026-11-26",
+   "country": "Portugal",
+   "city": "Porto",
+   "state": "Porto District",
+   "education": "Bachelor's Degree",
+   "experience": "Internship",
+   "function": "",
+   "industry": "Hospital & Health Care",
+   "locations": [
+    {
+     "country": "Portugal",
+     "countryCode": "PT",
+     "city": "Porto",
+     "region": "Porto District",
+     "hidden": false
+    },
+    {
+     "country": "Spain",
+     "countryCode": "ES",
+     "city": "Madrid",
+     "region": "Madrid",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "title": "No id",
+   "shortcode": null
+  }
+ ]
+}
