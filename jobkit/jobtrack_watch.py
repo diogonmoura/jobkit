@@ -24,7 +24,7 @@ VENDORS = (
     "workday", "taleo", "teamtailor",
     # Connectors in jobtrack_boards.py (kept in step by a test):
     "oracle", "cornerstone", "join", "avature", "bendingspoons", "mantu", "itjobs", "eightfold",
-    "thriveapply", "deel",
+    "thriveapply", "deel", "techtree",
 )
 
 WATCH_COLUMNS = ("Company", "Source", "Keywords", "Location", "Added")
@@ -488,6 +488,7 @@ ADAPTERS = {
     "eightfold": {"url": None, "parse": None},
     "thriveapply": {"url": None, "parse": None},
     "deel": {"url": None, "parse": None},
+    "techtree": {"url": None, "parse": None},
 }
 
 SMARTRECRUITERS_MAX = 1000
