@@ -147,3 +147,22 @@ class TestPageBreaks(unittest.TestCase):
         # A first entry goes over with its heading, so only the second job opens a page itself.
         moved = {line.lower() for line in self.headings + ["Senior Consultant"]}
         self.assertLessEqual(moved, page_openers, msg="the sweep missed a heading or title")
+
+    def test_sections_after_experience_stay_on_one_page(self):
+        second = dict(self.cv["education"][0], degree="BSc Economics", bullets=[])
+        self.cv["education"].append(second)
+        self.cv["skills"].append({"category": "Tools", "items": ["Excel"]})
+        ends = [("education", "BSc Economics"), ("skills", "Tools: Excel")]
+        for profile_lines in self.PROFILE_LINES:
+            with self.subTest(profile_lines=profile_lines):
+                pages = self.render_pages(profile_lines)
+                for heading, last in ends:
+                    page = next(p for p in pages if heading in [line.lower() for line in p])
+                    self.assertIn(last, page, msg=heading + " is split across pages")
+
+    def test_a_section_longer_than_a_page_still_prints_in_full(self):
+        school = self.cv["education"][0]
+        self.cv["education"] = [dict(school, degree="Degree %d" % n, bullets=[]) for n in range(60)]
+        lines = [line for page in self.render_pages(5) for line in page]
+        self.assertEqual([line for line in lines if line.startswith("Degree ")],
+                         ["Degree %d" % n for n in range(60)])
