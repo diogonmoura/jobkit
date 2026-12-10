@@ -31,6 +31,20 @@
   text(size: 12pt, smallcaps(title)),
 )
 
+// Keeps a whole section on one page: if it doesn't fit in what is left, it
+// starts on the next page. A section taller than a full page still breaks,
+// since an unbreakable one would run off the bottom and lose text.
+// Professional Experience is left to flow across pages.
+#let keep-together(body) = context {
+  let width = page.width - 72pt // x margins
+  let height = page.height - 76pt // top and bottom margins
+  block(
+    width: 100%, above: 13pt, below: 0pt,
+    breakable: measure(block(width: width, body)).height > height,
+    body,
+  )
+}
+
 #let place-of(org, location) = if location != "" { org + ", " + location } else { org }
 
 #let entry(title, place, dates, bullets) = pad(left: indent, block(above: 11pt, below: 0pt, {
@@ -71,7 +85,7 @@
 
 // A section whose items are all "Title | Organisation | Date" reads as entries,
 // like Education; any other section is one comma-separated line.
-#let extra-section(s) = {
+#let extra-section(s) = keep-together({
   section(t(s.title))
   let parts = s.items.map(item => item.split(" | "))
   if parts.all(p => p.len() == 3) {
@@ -79,24 +93,28 @@
   } else {
     pad(left: indent, par(t(s.items.join(", "))))
   }
-}
+})
 
 // Certifications sit with Education; other extra sections follow Skills.
 // expected() in atscheck.py mirrors this order.
 #let is-certifications(s) = lower(s.title) == "certifications"
 
-#section("Education")
-#for s in cv.education {
-  entry(s.degree, place-of(s.school, s.location), s.dates, s.bullets)
-}
+#keep-together({
+  section("Education")
+  for s in cv.education {
+    entry(s.degree, place-of(s.school, s.location), s.dates, s.bullets)
+  }
+})
 
 #for s in cv.sections.filter(is-certifications) { extra-section(s) }
 
-#section("Skills")
-#pad(left: indent, {
-  for s in cv.skills {
-    par(text(weight: "bold", t(s.category) + ":") + " " + t(s.items.join(", ")))
-  }
+#keep-together({
+  section("Skills")
+  pad(left: indent, {
+    for s in cv.skills {
+      par(text(weight: "bold", t(s.category) + ":") + " " + t(s.items.join(", ")))
+    }
+  })
 })
 
 #for s in cv.sections.filter(s => not is-certifications(s)) { extra-section(s) }
